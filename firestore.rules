@@ -1,0 +1,222 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'ffkhairul12@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidApp(data) {
+      return data.keys().hasAll([
+          'title', 'slug', 'categoryId', 'badge', 'isNew', 'isRecommended',
+          'isPopular', 'iconUrl', 'iconKey', 'iconBg', 'bannerUrl', 'downloadUrl',
+          'version', 'androidReq', 'fileSize', 'rating', 'ratingCount',
+          'downloads', 'views', 'likes', 'description', 'whatsNew',
+          'installHelp', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'slug', 'categoryId', 'badge', 'isNew', 'isRecommended',
+          'isPopular', 'iconUrl', 'iconKey', 'iconBg', 'bannerUrl', 'downloadUrl',
+          'version', 'androidReq', 'fileSize', 'rating', 'ratingCount',
+          'downloads', 'views', 'likes', 'description', 'whatsNew',
+          'installHelp', 'createdAt', 'updatedAt'
+        ])
+        && isBoundedString(data.title, 1, 120)
+        && isBoundedString(data.slug, 1, 120)
+        && data.slug.matches('^[a-z0-9-]+$')
+        && isValidId(data.categoryId)
+        && isBoundedString(data.badge, 0, 24)
+        && data.isNew is bool
+        && data.isRecommended is bool
+        && data.isPopular is bool
+        && isBoundedString(data.iconUrl, 0, 500)
+        && isBoundedString(data.iconKey, 0, 48)
+        && isBoundedString(data.iconBg, 0, 24)
+        && isBoundedString(data.bannerUrl, 0, 500)
+        && isBoundedString(data.downloadUrl, 0, 1000)
+        && isBoundedString(data.version, 1, 40)
+        && isBoundedString(data.androidReq, 1, 40)
+        && isBoundedString(data.fileSize, 0, 32)
+        && (data.rating is number) && data.rating >= 0 && data.rating <= 5
+        && (data.ratingCount is number) && data.ratingCount >= 0
+        && (data.downloads is number) && data.downloads >= 0
+        && (data.views is number) && data.views >= 0
+        && (data.likes is number) && data.likes >= 0
+        && isBoundedString(data.description, 0, 5000)
+        && isBoundedString(data.whatsNew, 0, 3000)
+        && isBoundedString(data.installHelp, 0, 3000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['name', 'slug', 'icon', 'colorTheme', 'sortOrder', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'slug', 'icon', 'colorTheme', 'sortOrder', 'createdAt', 'updatedAt'])
+        && isBoundedString(data.name, 1, 60)
+        && isBoundedString(data.slug, 1, 60)
+        && data.slug.matches('^[a-z0-9-]+$')
+        && isBoundedString(data.icon, 1, 32)
+        && isBoundedString(data.colorTheme, 1, 24)
+        && (data.sortOrder is number) && data.sortOrder >= 0 && data.sortOrder <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+          'siteName', 'domainLabel', 'copyrightText', 'developerCredit',
+          'tiktokUrl', 'telegramUrl', 'instagramUrl', 'youtubeUrl',
+          'facebookUrl', 'termsText', 'privacyText', 'dmcaText', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'siteName', 'domainLabel', 'copyrightText', 'developerCredit',
+          'tiktokUrl', 'telegramUrl', 'instagramUrl', 'youtubeUrl',
+          'facebookUrl', 'termsText', 'privacyText', 'dmcaText', 'updatedAt'
+        ])
+        && isBoundedString(data.siteName, 1, 40)
+        && isBoundedString(data.domainLabel, 1, 60)
+        && isBoundedString(data.copyrightText, 1, 160)
+        && isBoundedString(data.developerCredit, 0, 120)
+        && isBoundedString(data.tiktokUrl, 0, 300)
+        && isBoundedString(data.telegramUrl, 0, 300)
+        && isBoundedString(data.instagramUrl, 0, 300)
+        && isBoundedString(data.youtubeUrl, 0, 300)
+        && isBoundedString(data.facebookUrl, 0, 300)
+        && isBoundedString(data.termsText, 0, 8000)
+        && isBoundedString(data.privacyText, 0, 8000)
+        && isBoundedString(data.dmcaText, 0, 8000)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['email', 'createdAt'])
+        && data.keys().hasOnly(['email', 'createdAt'])
+        && isBoundedString(data.email, 3, 160)
+        && data.createdAt is timestamp;
+    }
+
+    function isPublicViewIncrement() {
+      return incoming().diff(existing()).affectedKeys().hasOnly(['views', 'updatedAt'])
+        && incoming().views == existing().views + 1
+        && incoming().updatedAt == request.time;
+    }
+
+    function isPublicDownloadIncrement() {
+      return incoming().diff(existing()).affectedKeys().hasOnly(['downloads', 'updatedAt'])
+        && incoming().downloads == existing().downloads + 1
+        && incoming().updatedAt == request.time;
+    }
+
+    function isPublicLikeToggle() {
+      return incoming().diff(existing()).affectedKeys().hasOnly(['likes', 'updatedAt'])
+        && (incoming().likes == existing().likes + 1 || (existing().likes > 0 && incoming().likes == existing().likes - 1))
+        && incoming().updatedAt == request.time;
+    }
+
+    function isPublicRatingUpdate() {
+      return incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'ratingCount', 'updatedAt'])
+        && incoming().ratingCount == existing().ratingCount + 1
+        && incoming().rating >= 0 && incoming().rating <= 5
+        && incoming().updatedAt == request.time;
+    }
+
+    match /apps/{appId} {
+      allow get: if isValidId(appId);
+      allow list: if request.query.limit != null && request.query.limit <= 200;
+      allow create: if isValidId(appId)
+        && isValidApp(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(appId)
+        && isValidApp(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || isPublicViewIncrement()
+          || isPublicDownloadIncrement()
+          || isPublicLikeToggle()
+          || isPublicRatingUpdate()
+        );
+      allow delete: if isValidId(appId) && isAdmin();
+    }
+
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if request.query.limit != null && request.query.limit <= 100;
+      allow create: if isValidId(categoryId)
+        && isValidCategory(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(categoryId)
+        && isValidCategory(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'site';
+      allow create: if isValidId(settingId)
+        && settingId == 'site'
+        && isValidSiteSettings(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(settingId)
+        && settingId == 'site'
+        && isValidSiteSettings(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow delete: if isValidId(settingId) && settingId == 'site' && isAdmin();
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && isVerified() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin() && resource.data.email is string;
+      allow create: if isValidId(userId)
+        && isValidAdminRecord(incoming())
+        && incoming().createdAt == request.time
+        && isAdmin();
+      allow update: if isValidId(userId)
+        && isValidAdminRecord(incoming())
+        && incoming().createdAt == existing().createdAt
+        && isAdmin();
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+  }
+}

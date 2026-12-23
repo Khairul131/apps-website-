@@ -1,0 +1,141 @@
+{
+  "entities": {
+    "AppItem": {
+      "title": "AppItem",
+      "description": "Android APK or Mod catalog entry displayed on the public storefront and managed via the private admin panel.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "^[a-z0-9-]+$" },
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "badge": { "type": "string", "maxLength": 24 },
+        "isNew": { "type": "boolean" },
+        "isRecommended": { "type": "boolean" },
+        "isPopular": { "type": "boolean" },
+        "iconUrl": { "type": "string", "maxLength": 500 },
+        "iconKey": { "type": "string", "maxLength": 48 },
+        "iconBg": { "type": "string", "maxLength": 24 },
+        "bannerUrl": { "type": "string", "maxLength": 500 },
+        "downloadUrl": { "type": "string", "maxLength": 1000 },
+        "version": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "androidReq": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "fileSize": { "type": "string", "maxLength": 32 },
+        "rating": { "type": "number" },
+        "ratingCount": { "type": "number" },
+        "downloads": { "type": "number" },
+        "views": { "type": "number" },
+        "likes": { "type": "number" },
+        "description": { "type": "string", "maxLength": 5000 },
+        "whatsNew": { "type": "string", "maxLength": 3000 },
+        "installHelp": { "type": "string", "maxLength": 3000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "slug",
+        "categoryId",
+        "badge",
+        "isNew",
+        "isRecommended",
+        "isPopular",
+        "iconUrl",
+        "iconKey",
+        "iconBg",
+        "bannerUrl",
+        "downloadUrl",
+        "version",
+        "androidReq",
+        "fileSize",
+        "rating",
+        "ratingCount",
+        "downloads",
+        "views",
+        "likes",
+        "description",
+        "whatsNew",
+        "installHelp",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "App category shown on the home feed and inside the navigation drawer.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 60, "pattern": "^[a-z0-9-]+$" },
+        "icon": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "colorTheme": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "slug", "icon", "colorTheme", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Global storefront branding, footer social links, and legal information pages.",
+      "type": "object",
+      "properties": {
+        "siteName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "domainLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "copyrightText": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "developerCredit": { "type": "string", "maxLength": 120 },
+        "tiktokUrl": { "type": "string", "maxLength": 300 },
+        "telegramUrl": { "type": "string", "maxLength": 300 },
+        "instagramUrl": { "type": "string", "maxLength": 300 },
+        "youtubeUrl": { "type": "string", "maxLength": 300 },
+        "facebookUrl": { "type": "string", "maxLength": 300 },
+        "termsText": { "type": "string", "maxLength": 8000 },
+        "privacyText": { "type": "string", "maxLength": 8000 },
+        "dmcaText": { "type": "string", "maxLength": 8000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "siteName",
+        "domainLabel",
+        "copyrightText",
+        "developerCredit",
+        "tiktokUrl",
+        "telegramUrl",
+        "instagramUrl",
+        "youtubeUrl",
+        "facebookUrl",
+        "termsText",
+        "privacyText",
+        "dmcaText",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized administrator registry document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/apps/{appId}": {
+      "schema": { "$ref": "AppItem" },
+      "description": "Publicly readable Android apps catalog. Only verified admins may create, edit metadata, or delete entries. Public visitors may atomically increment views, downloads, likes, or submit ratings."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "Category" },
+      "description": "Publicly readable categories list managed strictly by verified admins."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "SiteSettings" },
+      "description": "Public site configuration document ('site') managed strictly by verified admins."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "AdminRecord" },
+      "description": "Restricted RBAC admin registry readable only by the owner UID or verified admins."
+    }
+  }
+}

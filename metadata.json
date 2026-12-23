@@ -1,0 +1,6 @@
+{
+  "name": "ApkNest — Android Apps & Mods Hub",
+  "description": "Fast, clean Android APK and mod discovery catalog with categories, search, ratings, download tracking, and private admin dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
